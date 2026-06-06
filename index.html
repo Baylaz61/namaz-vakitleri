@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -52,7 +52,7 @@
             100% { transform: scale(2.2); opacity: 0; }
         }
 
-        /* AR Kamera Ekranı Animasyon ve Tasarımı */
+        /* AR Kamera Ekranı Tasarımı */
         #ar-modal {
             display: none;
             position: fixed;
@@ -132,7 +132,7 @@
             </div>
         </div>
 
-        <!-- Ezan Vakitleri Tablosu (6 Vakit Sütunları) -->
+        <!-- Ezan Vakitleri Tablosu -->
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-4 border-b border-[#dadce0] pb-8 mb-4">
             <!-- Fajr -->
             <div id="card-Fajr" class="flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-300">
@@ -225,42 +225,79 @@
         </p>
     </div>
 
-    <!-- Harita, Kıble ve Canlı Görünüm Konteyneri -->
+    <!-- Harita, Kıble, Street View ve Canlı Görünüm Konteyneri -->
     <div class="w-full max-w-4xl bg-white rounded-[28px] border border-[#dadce0] p-6 shadow-sm flex flex-col gap-4">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
                 <h2 class="text-[#202124] text-lg font-bold flex items-center gap-2">
                     <i data-lucide="compass" class="w-5 h-5 text-[#1a73e8]"></i>
-                    Kibla-Richtung & Satellitenkarte
+                    Kibla-Richtung & Visualisierung
                 </h2>
                 <p id="qibla-degree" class="text-xs sm:text-sm text-gray-500 mt-0.5">Grad: Berechnung läuft...</p>
             </div>
             
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <!-- GÖRÜNÜM SEKMELERİ (HARİTA VS STREET VIEW) -->
+                <div class="bg-[#f1f3f4] p-1 rounded-full flex gap-1 w-full sm:w-auto">
+                    <button id="tab-map" onclick="switchMapTab('map')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-[#1a73e8] shadow-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="map" class="w-4 h-4"></i> Satellitenkarte
+                    </button>
+                    <button id="tab-streetview" onclick="switchMapTab('streetview')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all text-[#5f6368] hover:text-black flex items-center justify-center gap-1.5" title="Sarı adamı fırlatın ve kıbleye odaklanın">
+                        <span class="text-base select-none">🚶‍♂️</span> Street View
+                    </button>
+                </div>
+
                 <!-- Canlı Görünüm Butonu -->
                 <button onclick="startARCompass()" 
-                        class="px-4 py-2 bg-[#1a73e8] hover:bg-blue-700 text-white rounded-full text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm">
+                        class="px-4 py-2 bg-[#1a73e8] hover:bg-blue-700 text-white rounded-full text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm w-full sm:w-auto">
                     <i data-lucide="camera" class="w-4 h-4"></i>
                     <span>Canlı Görünüm (AR Kamera)</span>
                 </button>
 
                 <!-- Tam Ekran Butonu -->
                 <button id="fullscreen-btn" onclick="toggleFullscreen()"
-                        class="px-4 py-2 bg-[#f1f3f4] hover:bg-gray-200 text-[#3c4043] rounded-full text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                        class="px-4 py-2 bg-[#f1f3f4] hover:bg-gray-200 text-[#3c4043] rounded-full text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">
                     <i data-lucide="expand" class="w-4 h-4"></i>
-                    <span id="fs-btn-text">Vollbild (Tam Ekran)</span>
+                    <span id="fs-btn-text">Vollbild</span>
                 </button>
             </div>
         </div>
 
-        <!-- İnteraktif Harita Alanı -->
-        <div class="relative w-full h-[400px] rounded-2xl overflow-hidden border border-gray-200 shadow-inner">
-            <div id="qibla-map" class="w-full h-full"></div>
+        <!-- İNTERAKTİF GÖRÜNÜM ALANLARI -->
+        <div class="relative w-full h-[450px] rounded-2xl overflow-hidden border border-gray-200 shadow-inner bg-[#f8f9fa]">
+            
+            <!-- 1. Leaflet Uydu Haritası -->
+            <div id="map-wrapper" class="w-full h-full">
+                <div id="qibla-map" class="w-full h-full"></div>
+            </div>
+
+            <!-- 2. Canlı Kıbleye Kilitli Google Street View (Başlangıçta Gizli) -->
+            <div id="streetview-wrapper" class="hidden w-full h-full relative bg-black">
+                <iframe id="streetview-iframe" class="w-full h-full" frameborder="0" src="" allowfullscreen></iframe>
+                
+                <!-- Google Street View Bilgilendirme Kutusu -->
+                <div class="absolute bottom-4 left-4 right-4 bg-black/85 text-white p-4 rounded-2xl text-xs sm:text-sm flex items-center justify-between gap-3 backdrop-blur-md border border-white/10 shadow-2xl">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl animate-bounce">🕋</span>
+                        <div>
+                            <p class="font-bold text-[#10b981] text-sm">Kamera Tam Kıbleye Bakmaktadır!</p>
+                            <p class="text-gray-300 text-[11px] sm:text-xs mt-0.5 leading-relaxed">
+                                Sarı adamın durduğu sokağın gerçek Google Street View görüntüsüdür. Kameranın baktığı tam orta nokta Mekke yönüdür. Çevredeki binalara bakarak kıblenizi hemen belirleyebilirsiniz.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="bg-[#1a73e8] px-4 py-2 rounded-xl text-center min-w-[80px] shrink-0 border border-blue-400/20">
+                        <span class="block text-[9px] uppercase font-bold tracking-wider text-blue-100">Kıble Açısı</span>
+                        <span id="sv-angle" class="font-bold text-sm sm:text-base">--</span>
+                    </div>
+                </div>
+            </div>
+            
         </div>
         
-        <p class="text-xs text-gray-400 leading-normal flex items-center gap-1.5">
+        <p id="bottom-info-text" class="text-xs text-gray-400 leading-normal flex items-center gap-1.5">
             <i data-lucide="info" class="w-4 h-4 text-gray-400"></i>
-            Sie können den blauen Kreis auf der Karte verschieben, um Ihren genauen Standort festzulegen.
+            <span>Mavi halkalı işaretçiyi harita üzerinde kaydırarak tam konumunuzu belirleyin. Konum değiştikçe Street View anında güncellenir.</span>
         </p>
     </div>
 
@@ -317,6 +354,7 @@
         let userMarker = null;
         let qiblaLine = null;
         let calculationMethod = 13; // 13: Diyanet (Turkey)
+        let activeTab = 'map'; // 'map' veya 'streetview'
 
         // Sensör & Kamera Durum Yönetimi
         let qiblaBearing = 0;
@@ -432,6 +470,11 @@
                     updateTimesUI();
                     runCountdownEngine();
                     updateQiblaMap(lat, lon, forceZoom);
+
+                    // Eğer o sırada Street View sekmesi aktifse, görüntüyü yeni konuma göre otomatik güncelle
+                    if (activeTab === 'streetview') {
+                        updateStreetViewIframe(lat, lon, qiblaBearing);
+                    }
                 }
             } catch (error) {
                 console.warn("API yüklenemedi. Hazır veriler gösteriliyor.");
@@ -496,7 +539,6 @@
                 let diff = nextTime - now;
                 let hrs = Math.floor(diff / (1000 * 60 * 60));
                 let mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                let secs = Math.floor((diff % (1000 * 60)) / 1000);
 
                 let localizedName = times[nextIdx].name;
                 if (localizedName === "Sunrise") localizedName = "Sonnenaufgang";
@@ -540,10 +582,9 @@
             currentLat = position.lat;
             currentLon = position.lng;
 
-            showNotification("Koordinat kaydırıldı. Güncelleniyor...");
+            showNotification("Konum güncellendi, kıble doğrultusu ayarlanıyor...");
 
             await reverseGeocode(currentLat, currentLon);
-            // Sürükle bırak yaparken kullanıcının kendi zoom seviyesini bozmuyoruz
             const currentZoom = map ? map.getZoom() : 17;
             await fetchLivePrayerTimes(currentLat, currentLon, currentZoom);
         }
@@ -597,9 +638,55 @@
             }).addTo(map);
         }
 
+        // GÜNCEL CANLI GOOGLE STREET VIEW IFRAME YÜKLEYİCİ
+        function updateStreetViewIframe(lat, lon, bearing) {
+            const iframe = document.getElementById("streetview-iframe");
+            const angleVal = bearing.toFixed(1);
+            document.getElementById("sv-angle").innerText = `${angleVal}°`;
+            
+            // Google Maps resmi iframe parametreleri
+            // cbll: Koordinatlar (enlem, boylam)
+            // cbp: 12, heading (kıble derecesi), pitch (0 derece dikey açı), zoom (0 normal genişlik), roll (0)
+            const url = `https://maps.google.com/maps?layer=c&cbll=${lat},${lon}&cbp=12,${bearing},0,0,0&output=svembed`;
+            
+            if (iframe.src !== url) {
+                iframe.src = url;
+            }
+        }
+
+        // SEKMELER ARASI GEÇİŞ (HARİTA / STREET VIEW)
+        function switchMapTab(tab) {
+            activeTab = tab;
+            const tabMap = document.getElementById("tab-map");
+            const tabSV = document.getElementById("tab-streetview");
+            const mapWrapper = document.getElementById("map-wrapper");
+            const svWrapper = document.getElementById("streetview-wrapper");
+            const bottomText = document.getElementById("bottom-info-text");
+
+            if (tab === 'map') {
+                tabMap.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-[#1a73e8] shadow-sm flex items-center justify-center gap-1.5";
+                tabSV.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all text-[#5f6368] hover:text-black flex items-center justify-center gap-1.5";
+                mapWrapper.classList.remove("hidden");
+                svWrapper.classList.add("hidden");
+                bottomText.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-gray-400"></i><span>Mavi halkalı işaretçiyi harita üzerinde kaydırarak tam konumunuzu belirleyin. Konum değiştikçe Street View anında güncellenir.</span>`;
+                lucide.createIcons();
+                if (map) {
+                    setTimeout(() => map.invalidateSize(), 100);
+                }
+            } else {
+                tabSV.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-white text-[#1a73e8] shadow-sm flex items-center justify-center gap-1.5";
+                tabMap.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all text-[#5f6368] hover:text-black flex items-center justify-center gap-1.5";
+                mapWrapper.classList.add("hidden");
+                svWrapper.classList.remove("hidden");
+                bottomText.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-gray-400"></i><span>Sarı adamın bakış yönü kıbledir. Görüntü yüklenmiyorsa o sokakta Google Street View aracı geçmemiş olabilir.</span>`;
+                lucide.createIcons();
+                updateStreetViewIframe(currentLat, currentLon, qiblaBearing);
+            }
+        }
+
         // Tam Ekran Kontrolleri
         function toggleFullscreen() {
-            const mapContainer = document.getElementById("qibla-map");
+            const mapContainer = activeTab === 'map' ? document.getElementById("qibla-map") : document.getElementById("streetview-wrapper");
             const btnText = document.getElementById("fs-btn-text");
             const btn = document.getElementById("fullscreen-btn");
             
@@ -617,16 +704,25 @@
             }
             
             setTimeout(() => {
-                map.invalidateSize();
+                if (activeTab === 'map' && map) {
+                    map.invalidateSize();
+                }
             }, 300);
         }
 
         document.addEventListener("keydown", function(e) {
             if (e.key === "Escape") {
                 const mapContainer = document.getElementById("qibla-map");
+                const svContainer = document.getElementById("streetview-wrapper");
                 if (mapContainer.classList.contains("fullscreen-map")) {
-                    toggleFullscreen();
+                    mapContainer.classList.remove("fullscreen-map");
                 }
+                if (svContainer.classList.contains("fullscreen-map")) {
+                    svContainer.classList.remove("fullscreen-map");
+                }
+                document.getElementById("fs-btn-text").innerText = "Vollbild";
+                document.getElementById("fullscreen-btn").querySelector("i").setAttribute("data-lucide", "expand");
+                lucide.createIcons();
             }
         });
 
@@ -718,7 +814,6 @@
             const degDisplay = document.getElementById("ar-deg-display");
             const statusText = document.getElementById("ar-status");
 
-            // Webkit (iOS) veya standart (alpha) yön verisini oku
             let heading = event.webkitCompassHeading || event.alpha;
 
             if (heading === undefined || heading === null) {
@@ -728,16 +823,12 @@
 
             statusText.innerText = "Pusula Aktif";
 
-            // Android için bazen pusula ters çalışabilir, düzeltme yapalım:
             if (!event.webkitCompassHeading && event.absolute) {
                 heading = 360 - heading; 
             }
 
             deviceHeading = heading;
 
-            // Kıble yönü ile telefonun baktığı yön arasındaki farkı hesapla
-            // qiblaBearing (örn: 138°), deviceHeading (örn: 100°)
-            // Aradaki farka göre oku ve kadranı döndürüyoruz
             const relativeAngle = (qiblaBearing - deviceHeading + 360) % 360;
 
             compassRing.style.transform = `rotate(${-deviceHeading}deg)`;
@@ -745,7 +836,6 @@
 
             degDisplay.innerText = `Hedef: ${qiblaBearing.toFixed(1)}° | Pusula: ${deviceHeading.toFixed(1)}°`;
 
-            // Eğer telefon kıbleye tam doğrultulduysa (5 derecelik tölerans) ekranda görsel uyarı ver
             if (Math.abs(relativeAngle) < 6 || Math.abs(relativeAngle - 360) < 6) {
                 hintText.innerHTML = "<span class='text-green-400 font-bold text-lg animate-pulse'>🕋 Kıbleye Yöneldiniz!</span>";
                 document.getElementById("ar-arrow").style.borderBottomColor = "#10b981"; // Yeşil Ok
@@ -761,7 +851,6 @@
 
             modal.style.display = "none";
 
-            // Kamerayı tamamen kapatıp pil tasarrufu sağlama
             if (arStream) {
                 arStream.getTracks().forEach(track => track.stop());
                 arStream = null;
@@ -776,7 +865,7 @@
             lucide.createIcons();
             fetchLivePrayerTimes(currentLat, currentLon);
             
-            // Kullanıcı dilerse hemen konumunu bulsun diye otomatik GPS sormayı deneyelim
+            // Konum tespiti başlangıçta otomatik istenir
             setTimeout(() => {
                 requestBrowserLocation();
             }, 800);
